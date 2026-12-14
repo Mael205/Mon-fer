@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mon fer</title>
+<meta name="claude:search" content="Appli de suivi des apports en fer, pensée pour le téléphone. On note ses repas en photo, par plat ou par aliment, et une goutte se remplit vers l'objectif du jour. Écrans Aujourd'hui, Idées de plats (selon son régime, son budget ou ce qu'on a chez soi), Historique et Profil, avec une barre d'onglets en bas. Aussi appelé tracker de fer, journal alimentaire, suivi carence.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#140a0d" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mon fer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday health habit: calm, airy, few words
+   IDEA a pocket app; the day is a blood drop that fills, plants green, meat red
+   PICTURE the drop gauge on Today, large, with the day's figure beside it
+   COLOUR white or near-black wine; red #c8102e for action and heme, green #2f9e44 for plant iron, orange for vitamin C
+   TYPE Sora for figures and titles, Inter for the rest
+   LAYOUT one screen at a time, tab bar at the bottom, a centred column up to 560px; sheets slide up for adding */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#140a0d);--ink:light-dark(#1b1013,#f5ecee);--mut:light-dark(#7a686d,#a8959a);--soft:light-dark(#f6f1f2,#21131a);--line:light-dark(#eee5e7,#2e1c23);--red:light-dark(#c8102e,#ff5168);--grn:light-dark(#2f9e44,#5fd07a);--org:light-dark(#e07800,#ffad33);--onred:#fff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px;border-radius:8px}
+h1,h2,h3,.num{font-family:Sora,Inter,sans-serif;letter-spacing:-.02em;margin:0;line-height:1.1}
+h1{font-size:30px;font-weight:800}
+h2{font-size:20px;font-weight:700}
+.scr{max-width:560px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 120px max(20px,env(safe-area-inset-left,0px))}
+.blk{margin-top:36px}
+.blk>h2{margin-bottom:14px}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.row{display:flex;align-items:center;gap:12px}
+.sp{flex:1 1 auto}
+.nav{position:fixed;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px));z-index:5}
+.nav button{display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:52px;align-content:center}
+.nav button svg{width:24px;height:24px}
+.nav button.on{color:var(--ink);font-weight:600}
+.nav .plus{width:56px;height:56px;border-radius:50%;background:var(--red);color:var(--onred);display:grid;place-items:center;margin:-22px auto 0;box-shadow:0 6px 16px color-mix(in srgb,var(--red) 35%,transparent)}
+.nav .plus svg{width:28px;height:28px}
+.datebar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ib{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--ink)}
+.ib:hover{background:var(--soft)}
+.ib:disabled{opacity:.25;cursor:default}
+.ib svg{width:22px;height:22px}
+.dl{font-family:Sora,Inter,sans-serif;font-weight:700;font-size:18px;text-align:center;flex:1}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center;margin-top:18px}
+.drop{width:132px;aspect-ratio:200/270}
+.drop svg{display:block;width:100%;height:100%}
+.lvl{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:reduce){.lvl{transition:none}}
+.big{font-size:56px;font-weight:800;white-space:nowrap}
+.big small{font-size:20px;color:var(--mut);font-weight:600}
+.split{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:14px;color:var(--mut)}
+.split b{color:var(--ink);font-weight:600}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.done{color:var(--grn);font-weight:600;margin-top:6px}
+.next{background:var(--soft);border-radius:20px;padding:18px}
+.next .goal{font-family:Sora,Inter,sans-serif;font-weight:700}
+.hs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin-top:14px}
+.mini{background:var(--bg);border-radius:16px;padding:14px;text-align:left;display:grid;gap:6px;align-content:start;min-height:112px}
+.mini .n{font-weight:600;line-height:1.25}
+.mini .num{font-size:20px;font-weight:700}
+.list{display:grid}
+.meal{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;text-align:left;border-bottom:1px solid var(--line);width:100%}
+.meal:last-child{border-bottom:0}
+.th{width:52px;height:52px;border-radius:14px;background:var(--soft);display:grid;place-items:center;overflow:hidden;color:var(--mut)}
+.th img{width:100%;height:100%;object-fit:cover}
+.th svg{width:24px;height:24px}
+.meal .t{font-weight:600}
+.meal .s{font-size:14px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal .num{font-size:18px;font-weight:700;white-space:nowrap;text-align:right}
+.ic{display:inline-flex;gap:4px;vertical-align:-2px;margin-left:6px}
+.ic svg{width:16px;height:16px}
+.empty{padding:28px 0;text-align:center;color:var(--mut)}
+.cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--red);color:var(--onred);border-radius:14px;min-height:50px;padding:0 22px;font-weight:600}
+.cta.ghost{background:var(--soft);color:var(--ink)}
+.cta svg{width:20px;height:20px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--soft);border-radius:14px;padding:4px;gap:4px}
+.seg button{min-height:42px;border-radius:10px;font-weight:600;color:var(--mut)}
+.seg button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;border-radius:99px;padding:0 14px;background:var(--soft);font-size:15px}
+.chip.on{background:var(--ink);color:var(--bg)}
+.cards{display:grid;gap:12px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--soft);border-radius:18px;padding:16px 18px;text-align:left;width:100%}
+.card .n{font-weight:600;font-size:17px;line-height:1.25}
+.card .s{grid-column:1;font-size:14px;color:var(--mut)}
+.card .num{grid-row:1/3;grid-column:2;font-size:24px;font-weight:700;text-align:right;white-space:nowrap}
+.card .num small{display:block;font-size:13px;font-weight:600;color:var(--mut);font-family:Inter,sans-serif;letter-spacing:0}
+.miss{color:var(--red)}
+.ok{color:var(--grn)}
+.eur{color:var(--grn);font-weight:700}
+.filter{width:100%;min-height:48px;border-radius:14px;border:0;background:var(--soft);padding:0 16px;font-size:16px}
+.bars{position:relative;height:200px;display:flex;align-items:flex-end;gap:5px;padding-bottom:24px}
+.bar{flex:1 1 0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative;background:linear-gradient(var(--soft),var(--soft)) bottom/100% 100% no-repeat;border-radius:4px 4px 0 0}
+.bar i{display:block;border-radius:4px 4px 0 0}
+.bar i+i{border-radius:0}
+.bar .lb{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:12px;color:var(--mut)}
+.bar.sel .lb{color:var(--ink);font-weight:700}
+.gl{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none}
+.gl span{position:absolute;right:0;top:-22px;font-size:12px;color:var(--mut);background:var(--bg);padding:0 4px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:28px}
+.stat .num{font-size:26px;font-weight:700;white-space:nowrap}
+.set{display:grid;gap:0}
+.it{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);min-height:60px}
+.it:last-child{border-bottom:0}
+.it label,.it .l{flex:1 1 auto}
+.step{display:inline-flex;align-items:center;background:var(--soft);border-radius:12px}
+.step button{width:40px;height:40px;display:grid;place-items:center;font-size:20px;border-radius:12px}
+.step input{width:3.6em;text-align:center;border:0;background:none;font-weight:600;font-size:16px;padding:0;min-height:40px;-moz-appearance:textfield}
+.step input::-webkit-inner-spin-button{appearance:none}
+.sw{width:52px;height:32px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.sw[aria-checked=true]{background:var(--grn)}
+.sw[aria-checked=true]::after{transform:translateX(20px)}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details p{margin:10px 0 0;color:var(--mut);font-size:15px}
+textarea.filter{padding:12px 16px;min-height:80px;resize:vertical}
+.sheet{position:fixed;inset:0;z-index:10;background:rgba(15,5,8,.45);display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);width:min(560px,100%);height:min(94%,900px);border-radius:24px 24px 0 0;display:flex;flex-direction:column;overflow:hidden}
+@media(min-width:700px){.sheet{align-items:center}.sh{border-radius:24px;height:min(88%,860px)}}
+.shh{display:flex;align-items:center;gap:8px;padding:14px 14px 6px 20px}
+.shh h2{flex:1}
+.shb{flex:1 1 auto;overflow:auto;padding:6px 20px 20px}
+.shf{border-top:1px solid var(--line);padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:12px}
+.proj{flex:1;font-size:14px;color:var(--mut)}
+.proj b{display:block;color:var(--ink);font-family:Sora,Inter,sans-serif;font-size:18px}
+.types{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.types::-webkit-scrollbar{display:none}
+.types .chip{flex:none}
+.tools{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;margin:10px 0 4px}
+.cam{width:52px;height:52px;border-radius:14px;background:var(--ink);color:var(--bg);display:grid;place-items:center;cursor:pointer}
+.cam svg{width:24px;height:24px}
+.sr{position:relative}
+.sr svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:var(--mut);pointer-events:none}
+.sr input{padding-left:44px;height:52px}
+.ph{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;margin-top:14px}
+.ph img{width:84px;height:84px;object-fit:cover;border-radius:16px}
+.bar2{height:6px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:8px}
+.bar2 i{display:block;height:100%;background:var(--red);transition:width .3s}
+.guess{margin-top:10px;display:grid;gap:8px}
+.yes{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--soft);border-radius:16px;padding:12px 14px;text-align:left;width:100%}
+.yes .n{font-weight:600}
+.items{display:grid;margin-top:6px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.item .n{line-height:1.25}
+.item .n small{display:block;color:var(--mut);font-size:13px}
+.item .num{font-size:15px;font-weight:600;white-space:nowrap;min-width:4em;text-align:right}
+.res{display:grid;margin-top:8px}
+.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);text-align:left;width:100%}
+.r .n{line-height:1.25}
+.r .n small{display:block;color:var(--mut);font-size:13px}
+.r .num{font-weight:600;white-space:nowrap}
+.r .num.d{color:var(--red)}
+.lbl{font-size:13px;color:var(--mut);margin:18px 0 2px;font-weight:600}
+.ck{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--red);margin:0}
+.ck .num{font-weight:600;white-space:nowrap}
+.ck small{color:var(--mut)}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--mut);min-height:40px}
+.back svg{width:18px;height:18px}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 16px;display:flex;gap:14px;align-items:center;z-index:20;max-width:calc(100% - 32px);box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast button{color:var(--org);font-weight:700;min-height:36px}
+@media(min-width:900px){.nav{top:0;bottom:auto;left:0;right:auto;width:96px;height:100%;grid-template-columns:none;grid-auto-rows:min-content;align-content:center;gap:10px;border-top:0;border-right:1px solid var(--line)}.nav .plus{margin:0 auto}.scr{padding-bottom:60px}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M12 3s-6 7.6-6 12a6 6 0 0 0 12 0c0-4.4-6-12-6-12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-ideas" viewBox="0 0 24 24"><path d="M4 11h16a8 8 0 0 1-16 0Z M9 7c0-2 2-2 2-4 M14 7c0-2 2-2 2-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M5 20V11 M10 20V5 M15 20v-7 M20 20V8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-prof" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21c1-4.4 4.3-6.5 8-6.5s7 2.1 8 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-l" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-r" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-c" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--org)"/><path d="M8 2.5v11M3.2 5.3l9.6 5.4M3.2 10.7l9.6-5.4" stroke="#fff" stroke-width="1.1"/></symbol>
+  <symbol id="i-cup" viewBox="0 0 16 16"><path d="M2.5 5h9v4a4 4 0 0 1-4 4h-1a4 4 0 0 1-4-4Z M11.5 6.5h1a1.8 1.8 0 0 1 0 3.6h-1" fill="none" stroke="var(--mut)" stroke-width="1.5"/></symbol>
+  <symbol id="i-meal" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+</svg>
+
+<main>
+  <section class="scr" id="s-today">
+    <div class="datebar"><button class="ib" id="prev" aria-label="Jour précédent"><svg><use href="#i-l"/></svg></button><span class="dl" id="dlabel">Aujourd'hui</span><button class="ib" id="next" aria-label="Jour suivant"><svg><use href="#i-r"/></svg></button></div>
+    <div class="hero">
+      <div class="drop"><svg viewBox="0 0 200 270" role="img" aria-label="Fer du jour">
+        <defs><clipPath id="dc"><path d="M100 6C100 6 16 118 16 178a84 84 0 0 0 168 0C184 118 100 6 100 6Z"/></clipPath></defs>
+        <path d="M100 6C100 6 16 118 16 178a84 84 0 0 0 168 0C184 118 100 6 100 6Z" fill="var(--soft)"/>
+        <g clip-path="url(#dc)"><g class="lvl" id="lg"><rect width="200" height="270" fill="var(--grn)"/></g><g class="lvl" id="lr"><rect width="200" height="270" fill="var(--red)"/></g></g>
+      </svg></div>
+      <div>
+        <div class="big num" id="big">0</div>
+        <div class="split" id="split"></div>
+        <div class="done" id="done" hidden>Objectif atteint</div>
+      </div>
+    </div>
+    <div class="blk next" id="nextc"></div>
+    <div class="blk">
+      <div class="row"><h2 class="sp">Repas</h2></div>
+      <div class="list" id="meals"></div>
+      <p class="mut small" id="demo" hidden>Ajoute ton premier repas avec le bouton +.</p>
+    </div>
+  </section>
+
+  <section class="scr" id="s-idees" hidden>
+    <h1>Idées</h1>
+    <div class="seg" style="margin-top:18px" id="imode"><button data-m="fer" class="on">Pour mon fer</button><button data-m="frigo">Mon frigo</button></div>
+    <div id="i-fer">
+      <div class="chips" id="moment" style="margin-top:16px"></div>
+      <div class="cards" id="dfer" style="margin-top:16px"></div>
+    </div>
+    <div id="i-frigo" hidden>
+      <div class="cards" id="dfrigo" style="margin-top:18px"></div>
+      <div class="blk"><h2>Chez moi</h2>
+        <input class="filter" id="pq" type="search" placeholder="Filtrer" autocomplete="off" aria-label="Filtrer les ingrédients" style="margin-top:12px">
+        <div id="pan"></div>
+      </div>
+    </div>
+    <p class="mut small" id="dietline" style="margin-top:22px"></p>
+  </section>
+
+  <section class="scr" id="s-historique" hidden>
+    <h1>Historique</h1>
+    <div class="seg" style="margin-top:18px" id="hrange"><button data-r="14" class="on">14 jours</button><button data-r="30">30 jours</button></div>
+    <div class="bars" id="bars" style="margin-top:28px"></div>
+    <div class="stats" id="stats"></div>
+  </section>
+
+  <section class="scr" id="s-profil" hidden>
+    <h1>Profil</h1>
+    <div class="blk set">
+      <div class="it"><span class="l">Objectif par jour</span><span class="step"><button id="tminus" aria-label="Moins">−</button><input id="target" type="number" min="5" max="60" step="1" inputmode="numeric" aria-label="Objectif en mg"><button id="tplus" aria-label="Plus">+</button></span><span class="mut">mg</span></div>
+      <div class="it"><label for="ferr">Ferritine</label><span class="step"><input id="ferr" type="number" min="1" max="1000" inputmode="numeric" placeholder="—" style="width:4.5em"></span><span class="mut">µg/L</span></div>
+      <p class="mut small" id="ferrTxt" style="margin:10px 0 4px"></p>
+      <div class="it" style="display:block"><div style="margin-bottom:10px">Régime</div><div class="seg" id="diet"></div></div>
+      <div class="it"><span class="l">Petit budget</span><button class="sw" id="bud" role="switch" aria-checked="true" aria-label="Petit budget"></button></div>
+    </div>
+    <div class="blk">
+      <h2>Sauvegarde</h2>
+      <div class="chips" style="margin-top:14px"><button class="chip" id="bcopy">Copier</button><button class="chip" id="bdl">Fichier</button><label class="chip" for="bfile" style="display:inline-flex;align-items:center;cursor:pointer">Importer un fichier</label><input id="bfile" type="file" accept=".json,application/json,text/plain" hidden></div>
+      <textarea class="filter" id="bpaste" rows="2" placeholder="Ou colle une sauvegarde ici" style="margin-top:12px"></textarea>
+      <div class="row" style="margin-top:10px"><button class="chip" id="bimp">Importer</button><span class="mut small" id="bmsg"></span></div>
+      <p class="mut small" id="status" style="margin-top:14px"></p>
+    </div>
+    <div class="blk">
+      <details><summary>Repères</summary><p>ANSES, femmes de 18 ans et plus : 11 mg par jour (règles normales), 16 mg (règles abondantes). Hommes : 11 mg. Les végétariens absorbent moins bien le fer : les repères américains recommandent 1,8 fois plus.</p></details>
+      <details><summary>Absorption</summary><p>Environ 25 % du fer de la viande et du poisson est absorbé, contre 2 à 15 % du fer des végétaux. La vitamine C au même repas l'augmente ; le thé, le café et les laitages la freinent.</p></details>
+      <details><summary>Données</summary><p>Teneurs moyennes de la table Ciqual (ANSES). La reconnaissance photo utilise le modèle open source CLIP, directement sur l'appareil.</p></details>
+    </div>
+  </section>
+</main>
+
+<nav class="nav" aria-label="Navigation">
+  <button data-go="today" class="on"><svg><use href="#i-home"/></svg>Jour</button>
+  <button data-go="idees"><svg><use href="#i-ideas"/></svg>Idées</button>
+  <button id="add" aria-label="Ajouter un repas"><span class="plus"><svg><use href="#i-plus"/></svg></span></button>
+  <button data-go="historique"><svg><use href="#i-hist"/></svg>Historique</button>
+  <button data-go="profil"><svg><use href="#i-prof"/></svg>Profil</button>
+</nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" hidden>
+  <div class="sh">
+    <div class="shh"><h2 id="shT">Nouveau repas</h2><button class="ib" id="del" aria-label="Supprimer le repas" hidden><svg viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button><button class="ib" id="close" aria-label="Fermer"><svg><use href="#i-x"/></svg></button></div>
+    <div class="shb" id="shb">
+      <div class="types" id="types"></div>
+      <div class="tools">
+        <label class="cam" for="file" aria-label="Prendre une photo"><svg><use href="#i-cam"/></svg></label>
+        <input id="file" type="file" accept="image/*" capture="environment" hidden>
+        <div class="sr"><svg><use href="#i-search"/></svg><input class="filter" id="q" type="search" placeholder="Plat ou aliment" autocomplete="off" aria-label="Chercher un plat ou un aliment"></div>
+      </div>
+      <div id="photo"></div>
+      <div class="items" id="sel"></div>
+      <div id="res"></div>
+    </div>
+    <div class="shf"><div class="proj" id="proj"></div><button class="cta" id="save">Enregistrer</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" hidden><span id="tmsg"></span><button id="tundo">Annuler</button></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
